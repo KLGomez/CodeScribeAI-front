@@ -7,8 +7,8 @@
 ## 🌟 Características Principales
 
 - **Interfaz de Usuario Reactiva y Fluida:** Construida con React 19 y empaquetada con Vite con división de código por rutas (`React.lazy`) para optimizar el bundle de producción.
-- **Flujo de Autenticación por Código de Un Solo Uso:** Canje seguro de código efímero (`POST /auth/exchange`) tras el callback de GitHub OAuth, garantizando que los tokens JWT nunca queden expuestos en URLs, historial de navegación o logs.
-- **Suscripción SSE Segura:** Conexión continua a `/jobs/:id/stream` utilizando `@microsoft/fetch-event-source` con cabecera `Authorization: Bearer <token>` (sin pasar tokens por query string) y límite de reconexión de 5 intentos.
+- **Flujo de Autenticación por Código de Un Solo Uso:** Canje seguro de código efímero (`POST /auth/exchange`) tras el callback de GitHub OAuth (scopes mínimos de perfil `read:user`, `user:email`, sin permisos sobre repositorios), garantizando que los tokens JWT nunca queden expuestos en URLs, historial de navegación o logs.
+- **Suscripción SSE Segura y Resiliente:** Conexión continua a `/jobs/:id/stream` utilizando `@microsoft/fetch-event-source` con cabecera `Authorization: Bearer <token>`, sin reintentos en errores HTTP definitivos (`401`, `403`, `404`, `429`), timeout de inactividad (180s) y mapeo tipificado de errores (`DAILY_CAP_REACHED`, `FREE_LIMIT_REACHED`, `SERVICE_PAUSED`).
 - **Integración Nativa con Notion:** Selector dinámico de páginas compartidas en el workspace del usuario y exportación en un solo clic, delegando la gestión de credenciales en el backend.
 - **Visor Seguro de Documentación:**
   - Descomposición automática en tarjetas por cada sección arquitectónica (`## `).
@@ -18,7 +18,7 @@
   - Exportación directa a Markdown descargable e impresión / PDF.
 - **Soporte Completo de Modo Oscuro:** Selector de tema (`Claro`, `Oscuro`, `Sistema`) con persistencia en `localStorage`.
 - **Tour Interactivo con Driver.js:** Recorrido guiado paso a paso para nuevos desarrolladores en la página de demostración (`/demo`).
-- **Modo Demo Aislado:** Acceso instantáneo con sesión efímera independiente por pestaña/navegador y cuota visual de 2 análisis.
+- **Demo Estático Curado ($0 LLM):** Acceso instantáneo en `/demo` con datos curados locales y diagramas Mermaid reales, sin requerir autenticación ni consumir cuota de IA.
 
 ---
 
@@ -43,17 +43,19 @@
 |---|---|:---:|---|
 | `VITE_API_URL` | URL (ej: `https://api.codescribe.ejemplo.com/api`) | **Sí** | URL base de la API del backend. Debe apuntar al prefijo `/api`. |
 | `VITE_GITHUB_OAUTH_URL` | URL | No | URL opcional directa de inicio de GitHub OAuth (default: `${VITE_API_URL}/auth/github`). |
+| `VITE_APP_URL` | URL (ej: `https://codescribe.ejemplo.com`) | Recomendada | URL pública del frontend usada para resolver etiquetas `og:url`, `og:image` y `canonical` en `index.html`. |
 
 ---
 
 ## 🔍 Alcance y Limitaciones
 
+- **Repositorios Públicos:** CodeScribe AI analiza exclusivamente repositorios públicos de GitHub. El código enviado para generar documentación se procesa mediante **Google Gemini API** (no envíes repositorios con secretos o datos confidenciales).
 - **Capacidad de Análisis:** Cada solicitud analiza hasta **20 archivos principales** con un límite de **6.000 caracteres por archivo** y un tamaño de paquete agregado de **80.000 caracteres**. Repositorios que superen estas dimensiones mostrarán un aviso de cobertura parcial en la documentación generada.
-- **Modo Demo:** Dispone de un límite de **2 análisis** gratuitos por sesión efímera. La exportación a Notion se deshabilita para usuarios demo.
+- **Modo Demo (`/demo`):** Demostración estática curada en el navegador con consumo `$0` de LLM y sin sesión de backend.
 
 ---
 
-## 🚀 Puesta en Marcha Local
+## 🚀 Puesta en Marcha Local (Node.js 24)
 
 ### 1. Instalar Dependencias
 ```bash
@@ -73,7 +75,7 @@ npm run build
 
 ---
 
-## 🧪 Pruebas y Calidad de Código
+## 🧪 Pruebas, Linter y Auditoría
 
 ```bash
 # Ejecutar suite de pruebas con Vitest
@@ -81,18 +83,36 @@ npm test
 
 # Linter ultrarrápido con Oxlint (0 errores, 0 advertencias)
 npm run lint
+
+# Auditoría de dependencias de producción
+npm audit --omit=dev --audit-level=high
 ```
 
 ---
 
-## 🐳 Despliegue con Docker
+## ☁️ Despliegue ($0 Cloudflare Pages / Vercel) y Docker
 
-El frontend incluye un Dockerfile multi-stage que compila la SPA y la sirve a través de Nginx Alpine sin privilegios en el puerto **8080**:
+### Cloudflare Pages / Vercel Hobby ($0)
+- **`public/_headers`**: Configura cabeceras estrictas (`CSP` sin `'unsafe-inline'` en `script-src`, `X-Frame-Options: DENY`, `nosniff`) y caché inmutable para `/assets/*` en Cloudflare Pages.
+- **`vercel.json`**: Configura cabeceras de seguridad equivalentes y rewrites SPA (`/(.*) -> /index.html`) en Vercel.
+
+### Docker + Nginx Unprivileged
+El frontend incluye un `Dockerfile` multi-stage (`node:24-alpine` + `nginxinc/nginx-unprivileged:alpine`) que sirve la SPA en el puerto **8080** con cabeceras de seguridad heredadas en todos los bloques (`nginx-security-headers.conf`):
 
 ```bash
-# Construir la imagen inyectando la URL de la API
-docker build --build-arg VITE_API_URL=https://api.codescribe.ejemplo.com/api -t codescribe-frontend .
+# Construir la imagen validando URLs de producción (aborta si VITE_API_URL está vacío o apunta a localhost)
+docker build \
+  --build-arg VITE_API_URL=https://api.codescribe.ejemplo.com/api \
+  --build-arg VITE_APP_URL=https://codescribe.ejemplo.com \
+  --build-arg REQUIRE_PROD_URLS=true \
+  -t codescribe-frontend .
 
 # Ejecutar el contenedor
-docker run -d -p 8080:8080 --name codescribe-front codescribe-frontend
+docker run -d -p 8080:8080 -e API_ORIGIN=https://api.codescribe.ejemplo.com --name codescribe-front codescribe-frontend
 ```
+
+---
+
+## 📄 Licencia
+
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](./LICENSE) para más información.

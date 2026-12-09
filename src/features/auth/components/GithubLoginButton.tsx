@@ -1,6 +1,6 @@
-const GITHUB_OAUTH_URL =
-  import.meta.env.VITE_GITHUB_OAUTH_URL ||
-  'http://localhost:3001/api/auth/github'
+import { getGithubOAuthUrl } from '../../../lib/utils'
+
+const GITHUB_OAUTH_URL = getGithubOAuthUrl()
 
 export function GithubLoginButton() {
   return (

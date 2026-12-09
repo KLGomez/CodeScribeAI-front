@@ -1,12 +1,22 @@
 # Stage 1: Build
-FROM node:26-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-ARG VITE_API_URL
+ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
-ARG VITE_GITHUB_OAUTH_URL
+ARG VITE_GITHUB_OAUTH_URL=""
 ENV VITE_GITHUB_OAUTH_URL=$VITE_GITHUB_OAUTH_URL
+ARG VITE_APP_URL=""
+ENV VITE_APP_URL=$VITE_APP_URL
+ARG REQUIRE_PROD_URLS="false"
+
+RUN if [ "$REQUIRE_PROD_URLS" = "true" ]; then \
+      if [ -z "$VITE_API_URL" ] || echo "$VITE_API_URL" | grep -qi "localhost"; then \
+        echo "ERROR: REQUIRE_PROD_URLS=true requires a valid, non-localhost VITE_API_URL" >&2; \
+        exit 1; \
+      fi; \
+    fi
 
 COPY package*.json ./
 RUN npm ci
@@ -20,6 +30,7 @@ FROM nginxinc/nginx-unprivileged:alpine
 ENV API_ORIGIN=""
 
 COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx-security-headers.conf /etc/nginx/conf.d/security-headers.conf
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 
 EXPOSE 8080

@@ -20,3 +20,15 @@ export function formatDate(date: string | Date): string {
     year: 'numeric',
   })
 }
+
+/**
+ * Deriva la URL de inicio de sesión OAuth con GitHub usando variables de entorno.
+ */
+export function getGithubOAuthUrl(): string {
+  return (
+    import.meta.env.VITE_GITHUB_OAUTH_URL ||
+    (import.meta.env.VITE_API_URL
+      ? import.meta.env.VITE_API_URL.replace(/\/$/, '') + '/auth/github'
+      : 'http://localhost:3001/api/auth/github')
+  )
+}

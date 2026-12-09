@@ -4,16 +4,16 @@ export function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-12 shadow-sm">
-        <div className="mb-8 pb-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="mb-8 pb-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">Política de Privacidad y Seguridad</h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Última actualización: Octubre 2026 · CodeScribe AI
+              Última actualización: Diciembre 2026 · CodeScribe AI
             </p>
           </div>
           <Link
             to="/"
-            className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+            className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline shrink-0"
           >
             ← Volver al inicio
           </Link>
@@ -22,75 +22,87 @@ export function PrivacyPolicyPage() {
         <div className="space-y-8 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              1. Principio de Mínimo Privilegio
+              1. Repositorios Públicos y Scopes Mínimos de GitHub
             </h2>
             <p>
-              CodeScribe AI solicita acceso a GitHub únicamente para leer repositorios públicos o aquellos en los que el usuario autorice expresamente. 
-              <strong> Nunca</strong> solicitamos permisos de escritura, administración ni modificación en tus repositorios ni organizaciones.
+              CodeScribe AI analiza exclusivamente <strong>repositorios públicos de GitHub</strong>. Al iniciar sesión con GitHub OAuth, solicitamos únicamente los alcances mínimos de identidad: <code>read:user</code> y <code>user:email</code>.
+            </p>
+            <p>
+              <strong>No solicitamos ningún permiso sobre tus repositorios</strong> (ni lectura de repositorios privados, ni escritura, ni administración de organizaciones).
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              2. Tratamiento y Cifrado de Credenciales
+              2. Procesamiento con Google Gemini API (Free Tier)
             </h2>
             <p>
-              Tus tokens de acceso de GitHub y Notion se procesan de la siguiente manera:
+              Para generar la documentación y los diagramas de arquitectura, una selección acotada del código fuente del repositorio público se envía a <strong>Google Gemini API (Free Tier)</strong>.
             </p>
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs sm:text-sm">
+              <strong>Advertencia importante:</strong> No envíes ni analices repositorios que contengan secretos, API keys, contraseñas, tokens o datos confidenciales. En el nivel gratuito (Free Tier) de Google Gemini API, Google puede procesar o revisar los datos enviados según sus condiciones del servicio gratuitas.
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              3. Almacenamiento de Datos (MongoDB y Navegador)
+            </h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong>Cifrado en reposo:</strong> Se cifran mediante el algoritmo estándar de la industria <code>AES-256-GCM</code> con un vector de inicialización único y autenticación criptográfica.
+                <strong>Base de datos (MongoDB):</strong> Guardamos tu perfil básico de GitHub (identificador, nombre de usuario, avatar, correo), el historial de trabajos de análisis y las documentaciones generadas.
               </li>
               <li>
-                <strong>Exclusión en consultas:</strong> Las credenciales no se incluyen en consultas estándar de base de datos ni se exponen jamás al navegador del usuario.
+                <strong>Credenciales de Notion:</strong> Si vinculas Notion, el token OAuth se cifra en reposo con <code>AES-256-GCM</code> antes de almacenarse en MongoDB y nunca se expone al navegador ni en logs.
               </li>
               <li>
-                <strong>Sanitización de logs:</strong> Los tokens se enmascaran en memoria y nunca se imprimen en logs del sistema ni tracebacks.
+                <strong>Almacenamiento local (<code>localStorage</code>):</strong> Guardamos el token JWT de sesión, datos básicos de perfil, estado de conexión de Notion, preferencia de tema (<code>claro/oscuro</code>) y si completaste el tour del modo demo.
               </li>
             </ul>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Procesamiento de Código e Inteligencia Artificial
+              4. Modo Demo Estático
             </h2>
             <p>
-              El código fuente recopilado de tu repositorio se envía al modelo Google Gemini a través de su API empresarial.
-              De acuerdo con las políticas de Google Cloud y Gemini API, el código enviado mediante peticiones de API <strong>no se utiliza para entrenar modelos base</strong> ni se retiene más allá de la ventana requerida para generar la documentación.
+              La vista de demostración (<code>/demo</code>) funciona con ejemplos curados estáticos en el navegador. No requiere autenticación, no envía código a la API de Google Gemini ni consume cuota de análisis.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              4. Modo Demo y Sesiones Efímeras
+              5. Integración Opcional con Notion
             </h2>
             <p>
-              Cuando accedes a CodeScribe AI a través del modo demo:
-            </p>
-            <ul className="list-disc pl-5 space-y-2">
-              <li>Se crea una sesión y usuario efímero único con identificador aleatorio.</li>
-              <li>No compartes datos con otros visitantes ni tienes acceso a repositorios ajenos.</li>
-              <li>
-                Todos los datos generados (trabajos, repositorios y documentaciones) cuentan con un índice TTL automático que <strong>los elimina definitivamente a las 24 horas</strong>.
-              </li>
-            </ul>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              5. Integración con Notion
-            </h2>
-            <p>
-              La integración con Notion utiliza el flujo estándar de OAuth público de Notion. Solo accedemos a las páginas que tú compartes explícitamente con la aplicación al momento de la autorización. Puedes desconectar y revocar la integración en cualquier instante desde la tarjeta de configuración.
+              La exportación a Notion utiliza el flujo estándar de OAuth de Notion. Solo tenemos acceso a las páginas que tú compartas explícitamente durante la autorización. Puedes desconectar Notion en cualquier momento desde el Dashboard.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              6. Eliminación Definitiva de Datos
+              6. Eliminación Definitiva en Cascada
             </h2>
             <p>
-              Tienes el derecho de eliminar cualquier documento o tu cuenta completa en cualquier momento desde la interfaz. La eliminación elimina de forma inmediata e irreversible tus registros y tokens asociados en nuestra base de datos.
+              Puedes eliminar documentaciones individuales o borrar tu cuenta completa en cualquier momento desde la sección <strong>Zona de Peligro</strong> en el Dashboard. La eliminación de cuenta borra en cascada e irreversiblemente tu usuario, trabajos, documentaciones y tokens de Notion en MongoDB, además de limpiar el almacenamiento local de tu sesión.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              7. Proyecto de Portfolio / Beta y Contacto
+            </h2>
+            <p>
+              CodeScribe AI es un proyecto de portfolio / versión beta mantenido de forma independiente con fines educativos y de demostración técnica. Si tienes dudas sobre privacidad, seguridad o deseas reportar un problema, puedes contactarnos a través del repositorio oficial en{' '}
+              <a
+                href="https://github.com/KLGomez/CodeScribeAI-front/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-emerald-600 dark:text-emerald-400 underline underline-offset-2 font-medium"
+              >
+                GitHub Issues
+              </a>
+              .
             </p>
           </section>
         </div>

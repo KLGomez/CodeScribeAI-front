@@ -26,7 +26,7 @@ function cleanSectionTitle(rawTitle: string): string {
 /**
  * Desenuelve contenido si viene como representación textual de lista/objeto Python.
  */
-export function unwrapRawMarkdown(raw: string): string {
+function unwrapRawMarkdown(raw: string): string {
   if (!raw) return ''
   const s = raw.trim()
   if ((s.startsWith("[{'type':") || s.startsWith('[{"type":')) && (s.includes("'text':") || s.includes('"text":'))) {
@@ -581,7 +581,7 @@ export function DocumentationViewer({
                     </pre>
                   )
                 },
-                code: ({ node, className, children, ...props }: any) => {
+                code: ({ node: _node, className: _className, children, ...props }: any) => {
                   return (
                     <code
                       className="bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded text-[13px] font-mono border border-slate-700/60 font-medium"

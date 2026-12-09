@@ -113,6 +113,18 @@ export function AnalyzePage() {
               </div>
             )}
 
+            <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs leading-relaxed">
+              <strong className="font-semibold">Aviso de procesamiento con IA:</strong> El código del repositorio público se enviará a{' '}
+              <strong className="font-semibold">Google Gemini API</strong> para generar la documentación. No envíes repositorios que contengan secretos, claves o datos confidenciales.{' '}
+              <Link
+                to="/privacidad"
+                className="underline underline-offset-2 font-semibold hover:text-amber-950 dark:hover:text-amber-100"
+              >
+                Ver Política de Privacidad
+              </Link>
+              .
+            </div>
+
             <button
               type="submit"
               disabled={!isValid || loading}

@@ -40,20 +40,23 @@ export function PrivacyPolicyPage() {
               Para generar la documentación y los diagramas de arquitectura, una selección acotada del código fuente del repositorio público se envía a <strong>Google Gemini API (Free Tier)</strong>.
             </p>
             <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs sm:text-sm">
-              <strong>Advertencia importante:</strong> No envíes ni analices repositorios que contengan secretos, API keys, contraseñas, tokens o datos confidenciales. En el nivel gratuito (Free Tier) de Google Gemini API, Google puede procesar o revisar los datos enviados según sus condiciones del servicio gratuitas.
+              <strong>Advertencia importante:</strong> No envíes ni analices repositorios que contengan secretos, API keys, contraseñas, tokens o datos confidenciales. En el nivel gratuito (Free Tier) de Google Gemini API, Google puede usar el contenido enviado para mejorar sus productos según sus condiciones del servicio gratuitas.
             </div>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Almacenamiento de Datos (MongoDB y Navegador)
+              3. Almacenamiento y Retención de Datos (MongoDB, Cola BullMQ y Navegador)
             </h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>
                 <strong>Base de datos (MongoDB):</strong> Guardamos tu perfil básico de GitHub (identificador, nombre de usuario, avatar, correo), el historial de trabajos de análisis y las documentaciones generadas.
               </li>
               <li>
-                <strong>Credenciales de Notion:</strong> Si vinculas Notion, el token OAuth se cifra en reposo con <code>AES-256-GCM</code> antes de almacenarse en MongoDB y nunca se expone al navegador ni en logs.
+                <strong>Cola de análisis (Redis / BullMQ):</strong> Los metadatos temporales de los trabajos completados o fallidos en la cola se retienen automáticamente un máximo de <strong>24 horas</strong> (<code>86400s</code>) y luego se depuran.
+              </li>
+              <li>
+                <strong>Credenciales de Notion:</strong> Si la integración está habilitada y vinculas Notion, el token OAuth se cifra en reposo con <code>AES-256-GCM</code> antes de almacenarse en MongoDB y nunca se expone al navegador ni en logs.
               </li>
               <li>
                 <strong>Almacenamiento local (<code>localStorage</code>):</strong> Guardamos el token JWT de sesión, datos básicos de perfil, estado de conexión de Notion, preferencia de tema (<code>claro/oscuro</code>) y si completaste el tour del modo demo.

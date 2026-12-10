@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { HeroSection } from '../components/landing/HeroSection'
 
@@ -20,6 +21,22 @@ function resolveOAuthErrorMessage(errorParam: string | null): string | null {
 export function LandingPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+
+  useEffect(() => {
+    const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:3001/api').replace(
+      /\/$/,
+      '',
+    )
+    if (typeof fetch === 'function') {
+      try {
+        void Promise.resolve(
+          fetch(`${apiBase}/health`, { method: 'GET', mode: 'cors' }),
+        ).catch(() => {})
+      } catch {
+        // Pre-warm silencioso para despertar Render Free sin bloquear la UI
+      }
+    }
+  }, [])
 
   const authError = resolveOAuthErrorMessage(searchParams.get('error'))
 

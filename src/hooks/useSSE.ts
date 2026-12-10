@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { COLD_START_MESSAGE, useServerWakeStore } from '../lib/serverWakeStore'
 
 export interface SSEMessagePayload {
   status: string
@@ -96,6 +97,9 @@ export function useSSE<T = SSEMessagePayload>({
       if (errorReported || ctrl.signal.aborted) return
       errorReported = true
       clearInactivityTimer()
+      if (useServerWakeStore.getState().isWakingUp) {
+        useServerWakeStore.getState().setWakingUp(false)
+      }
       onErrorRef.current?.(err)
     }
 
@@ -135,6 +139,9 @@ export function useSSE<T = SSEMessagePayload>({
       async onopen(response) {
         if (response.ok && response.headers.get('content-type')?.includes('text/event-stream')) {
           retryCountRef.current = 0
+          if (useServerWakeStore.getState().isWakingUp) {
+            useServerWakeStore.getState().setWakingUp(false)
+          }
           resetInactivityTimer()
           return
         }
@@ -186,6 +193,14 @@ export function useSSE<T = SSEMessagePayload>({
           const finalErr = err instanceof Error ? err : new Error(String(err))
           reportErrorOnce(finalErr)
           throw finalErr
+        }
+
+        if (
+          !sseErr ||
+          sseErr.status === 502 ||
+          (sseErr.status === 503 && sseErr.code !== 'SERVICE_PAUSED')
+        ) {
+          useServerWakeStore.getState().setWakingUp(true, COLD_START_MESSAGE)
         }
 
         return Math.min(1000 * Math.pow(2, retryCountRef.current - 1), 10000)

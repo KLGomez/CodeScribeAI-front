@@ -11,7 +11,8 @@ function mapSSEError(err?: Error): { errorCode: string; errorMessage: string } {
     if (code === 'DAILY_CAP_REACHED') {
       return {
         errorCode: 'DAILY_CAP_REACHED',
-        errorMessage: 'Se alcanzó el límite diario de análisis del servicio. Intenta nuevamente mañana.',
+        errorMessage:
+          'Se alcanzó el límite diario de análisis del servicio gratuito. Explora el demo interactivo o intenta nuevamente mañana.',
       }
     }
     return {
@@ -23,7 +24,8 @@ function mapSSEError(err?: Error): { errorCode: string; errorMessage: string } {
   if (status === 503 || code === 'SERVICE_PAUSED') {
     return {
       errorCode: 'SERVICE_PAUSED',
-      errorMessage: 'El servicio de análisis está temporalmente pausado. Intenta más tarde.',
+      errorMessage:
+        'El servicio de análisis está temporalmente pausado por mantenimiento. Puedes explorar el demo interactivo mientras tanto.',
     }
   }
 

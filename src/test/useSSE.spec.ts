@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useSSE, SSEHttpError } from '../hooks/useSSE'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { useServerWakeStore } from '../lib/serverWakeStore'
 
 vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn().mockImplementation(() => Promise.resolve()),
@@ -11,6 +12,7 @@ describe('useSSE', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    useServerWakeStore.setState({ isWakingUp: false, wakeMessage: null })
   })
 
   afterEach(() => {
@@ -153,5 +155,39 @@ describe('useSSE', () => {
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError.mock.calls[0][0]).toBeInstanceOf(SSEHttpError)
     expect(onError.mock.calls[0][0].code).toBe('SSE_TIMEOUT')
+  })
+
+  it('activa estado waking-up al reintentar SSE tras 502/503 sin SERVICE_PAUSED y lo limpia al abrir el stream (S-2.2)', async () => {
+    vi.mocked(fetchEventSource).mockImplementation(async (_url, init) => {
+      const badGateway = new Response(null, { status: 502 })
+      try {
+        await init?.onopen?.(badGateway)
+      } catch (err) {
+        init?.onerror?.(err)
+      }
+      expect(useServerWakeStore.getState().isWakingUp).toBe(true)
+
+      const okStream = new Response('', {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      })
+      await init?.onopen?.(okStream)
+    })
+
+    renderHook(() =>
+      useSSE({
+        url: '/jobs/job-cold/stream',
+        onMessage: vi.fn(),
+        onError: vi.fn(),
+        enabled: true,
+      }),
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(useServerWakeStore.getState().isWakingUp).toBe(false)
   })
 })

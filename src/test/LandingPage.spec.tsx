@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { LandingPage } from '../pages/LandingPage'
@@ -12,6 +12,10 @@ describe('LandingPage', () => {
       token: null,
       isAuthenticated: false,
     })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('muestra enlace visible a /privacidad y aclara análisis de repositorios públicos', () => {
@@ -61,5 +65,24 @@ describe('LandingPage', () => {
     expect(authState.token).toBeNull()
     expect(authState.user).toBeNull()
     expect(authState.isAuthenticated).toBe(false)
+  })
+
+  it('dispara un fetch silencioso fire-and-forget a /health al montar para despertar Render Free (S-2.1)', () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('cold start offline'))
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/\/health$/),
+      expect.objectContaining({ method: 'GET' }),
+    )
   })
 })

@@ -9,11 +9,17 @@ ARG VITE_GITHUB_OAUTH_URL=""
 ENV VITE_GITHUB_OAUTH_URL=$VITE_GITHUB_OAUTH_URL
 ARG VITE_APP_URL=""
 ENV VITE_APP_URL=$VITE_APP_URL
+ARG VITE_NOTION_ENABLED="false"
+ENV VITE_NOTION_ENABLED=$VITE_NOTION_ENABLED
 ARG REQUIRE_PROD_URLS="false"
 
 RUN if [ "$REQUIRE_PROD_URLS" = "true" ]; then \
       if [ -z "$VITE_API_URL" ] || echo "$VITE_API_URL" | grep -qi "localhost"; then \
         echo "ERROR: REQUIRE_PROD_URLS=true requires a valid, non-localhost VITE_API_URL" >&2; \
+        exit 1; \
+      fi; \
+      if [ -z "$VITE_APP_URL" ] || echo "$VITE_APP_URL" | grep -qi "localhost"; then \
+        echo "ERROR: REQUIRE_PROD_URLS=true requires a valid, non-localhost VITE_APP_URL" >&2; \
         exit 1; \
       fi; \
     fi

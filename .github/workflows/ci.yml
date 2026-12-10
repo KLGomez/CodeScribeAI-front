@@ -36,7 +36,8 @@ jobs:
         env:
           VITE_API_URL: https://api.codescribe.example.com/api
           VITE_APP_URL: https://codescribe.example.com
+          VITE_NOTION_ENABLED: 'false'
         run: npm run build
 
       - name: Build Docker image
-        run: docker build --build-arg VITE_API_URL=https://api.codescribe.example.com/api --build-arg VITE_APP_URL=https://codescribe.example.com --build-arg REQUIRE_PROD_URLS=true -t codescribe-frontend .
+        run: docker build --build-arg VITE_API_URL=https://api.codescribe.example.com/api --build-arg VITE_APP_URL=https://codescribe.example.com --build-arg VITE_NOTION_ENABLED=false --build-arg REQUIRE_PROD_URLS=true -t codescribe-frontend .

@@ -32,3 +32,10 @@ export function getGithubOAuthUrl(): string {
       : 'http://localhost:3001/api/auth/github')
   )
 }
+
+/**
+ * Indica si la integración con Notion está habilitada mediante feature flag (S-7).
+ */
+export function isNotionEnabled(): boolean {
+  return import.meta.env.VITE_NOTION_ENABLED === 'true'
+}

@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useJobStore } from '../features/jobs/store/jobStore'
 import { useJobSSE } from '../features/jobs/hooks/useJobSSE'
 import { docApi } from '../features/documentation/api/docApi'
-import { formatDate } from '../lib/utils'
+import { formatDate, isNotionEnabled } from '../lib/utils'
+import { useServerWakeStore } from '../lib/serverWakeStore'
 import { NotionSettingsCard } from '../components/integrations/NotionSettingsCard'
 import { AccountSettingsCard } from '../components/AccountSettingsCard'
 import { useAuthStore } from '../features/auth/store/authStore'
@@ -29,8 +30,10 @@ function formatStage(stage?: string): string {
 export function DashboardPage() {
   const { user } = useAuthStore()
   const { activeJobId, jobs } = useJobStore()
+  const { isWakingUp, wakeMessage } = useServerWakeStore()
   const queryClient = useQueryClient()
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const notionEnabled = isNotionEnabled()
 
   // Suscribirse a eventos SSE para el trabajo activo
   useJobSSE(activeJobId)
@@ -76,6 +79,19 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {/* Banner de arranque en frío (Render Free) */}
+      {isWakingUp && (
+        <div
+          role="status"
+          className="p-4 rounded-2xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/80 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 flex items-center gap-3 shadow-sm"
+        >
+          <div className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin shrink-0" />
+          <p className="text-xs sm:text-sm font-medium">
+            {wakeMessage || 'Despertando el servidor gratuito… puede demorar hasta 60 segundos'}
+          </p>
+        </div>
+      )}
+
       {/* Banner de trabajo activo (SSE) */}
         {activeJob && (
           <div
@@ -115,6 +131,17 @@ export function DashboardPage() {
                   Ver documentación →
                 </Link>
               )}
+
+              {activeJob.status === 'error' &&
+                (activeJob.errorCode === 'DAILY_CAP_REACHED' ||
+                  activeJob.errorCode === 'SERVICE_PAUSED') && (
+                  <Link
+                    to="/demo"
+                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition-colors shrink-0"
+                  >
+                    Ver Demo Estático →
+                  </Link>
+                )}
             </div>
 
             {activeJob.status === 'processing' && (
@@ -295,18 +322,20 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* Sección de Integraciones de Workspace */}
-        <section className="mt-12 pt-8 border-t border-slate-200/80 dark:border-slate-800/80">
-          <div className="mb-4">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              Integraciones de Espacios de Trabajo
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Conecta tus herramientas favoritas para exportar y sincronizar documentación técnica automáticamente.
-            </p>
-          </div>
-          <NotionSettingsCard />
-        </section>
+        {/* Sección de Integraciones de Workspace (habilitada detrás de VITE_NOTION_ENABLED) */}
+        {notionEnabled && (
+          <section className="mt-12 pt-8 border-t border-slate-200/80 dark:border-slate-800/80">
+            <div className="mb-4">
+              <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                Integraciones de Espacios de Trabajo
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Conecta tus herramientas favoritas para exportar y sincronizar documentación técnica automáticamente.
+              </p>
+            </div>
+            <NotionSettingsCard />
+          </section>
+        )}
 
         {/* Zona de Peligro - Configuración de Cuenta */}
         <section className="mt-8">

@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react'
 import { useJobSSE } from '../features/jobs/hooks/useJobSSE'
 import { useJobStore } from '../features/jobs/store/jobStore'
 import * as useSSEModule from '../hooks/useSSE'
+import { SSEHttpError } from '../hooks/useSSE'
 
 describe('useJobSSE', () => {
   beforeEach(() => {
@@ -30,11 +31,7 @@ describe('useJobSSE', () => {
     vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
       capturedOnMessage = options.onMessage
       return {
-        isConnected: true,
-        data: null,
-        error: null,
         close: mockClose,
-        reconnect: vi.fn(),
       }
     })
 
@@ -60,11 +57,7 @@ describe('useJobSSE', () => {
     vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
       capturedOnMessage = options.onMessage
       return {
-        isConnected: true,
-        data: null,
-        error: null,
         close: mockClose,
-        reconnect: vi.fn(),
       }
     })
 
@@ -83,16 +76,12 @@ describe('useJobSSE', () => {
   })
 
   it('mapea y almacena error tipificado cuando falla la conexión SSE', () => {
-    let capturedOnError: (() => void) | undefined
+    let capturedOnError: ((err?: Error) => void) | undefined
 
     vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
       capturedOnError = options.onError
       return {
-        isConnected: false,
-        data: null,
-        error: new Error('Network error'),
         close: vi.fn(),
-        reconnect: vi.fn(),
       }
     })
 
@@ -105,5 +94,30 @@ describe('useJobSSE', () => {
     expect(updatedJob.status).toBe('error')
     expect(updatedJob.errorCode).toBe('AI_UNAVAILABLE')
     expect(updatedJob.errorMessage).toContain('conexión en tiempo real')
+  })
+
+  it('mapea mensajes claros para 429 (DAILY_CAP_REACHED / FREE_LIMIT_REACHED) y 503 (SERVICE_PAUSED)', () => {
+    let capturedOnError: ((err?: Error) => void) | undefined
+
+    vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
+      capturedOnError = options.onError
+      return {
+        close: vi.fn(),
+      }
+    })
+
+    renderHook(() => useJobSSE('job123'))
+
+    capturedOnError!(new SSEHttpError('Daily cap', 429, 'DAILY_CAP_REACHED', true))
+    expect(useJobStore.getState().jobs.job123.errorCode).toBe('DAILY_CAP_REACHED')
+    expect(useJobStore.getState().jobs.job123.errorMessage).toMatch(/límite diario/i)
+
+    capturedOnError!(new SSEHttpError('Free limit', 429, 'FREE_LIMIT_REACHED', true))
+    expect(useJobStore.getState().jobs.job123.errorCode).toBe('FREE_LIMIT_REACHED')
+    expect(useJobStore.getState().jobs.job123.errorMessage).toMatch(/análisis gratuitos/i)
+
+    capturedOnError!(new SSEHttpError('Paused', 503, 'SERVICE_PAUSED', true))
+    expect(useJobStore.getState().jobs.job123.errorCode).toBe('SERVICE_PAUSED')
+    expect(useJobStore.getState().jobs.job123.errorMessage).toMatch(/temporalmente pausado/i)
   })
 })

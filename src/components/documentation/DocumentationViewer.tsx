@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm'
 import { MermaidViewer } from '../shared/MermaidViewer'
 import { NotionLogoIcon } from '../integrations/NotionSettingsCard'
 import { NotionExportModal } from './NotionExportModal'
+import { isNotionEnabled } from '../../lib/utils'
 import type { Documentation } from '../../types/doc.types'
 
 export interface DocumentationViewerProps {
@@ -26,7 +27,7 @@ function cleanSectionTitle(rawTitle: string): string {
 /**
  * Desenuelve contenido si viene como representación textual de lista/objeto Python.
  */
-export function unwrapRawMarkdown(raw: string): string {
+function unwrapRawMarkdown(raw: string): string {
   if (!raw) return ''
   const s = raw.trim()
   if ((s.startsWith("[{'type':") || s.startsWith('[{"type":')) && (s.includes("'text':") || s.includes('"text":'))) {
@@ -190,6 +191,7 @@ export function DocumentationViewer({
   const [filterText, setFilterText] = useState('')
   const [copied, setCopied] = useState(false)
   const [isNotionModalOpen, setIsNotionModalOpen] = useState(false)
+  const notionEnabled = isNotionEnabled()
 
   const cleanContent = useMemo(() => {
     return unwrapRawMarkdown(doc.content)
@@ -458,15 +460,17 @@ export function DocumentationViewer({
               <span>Descargar PDF</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setIsNotionModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-2xs hover:shadow-xs active:translate-y-0.5 cursor-pointer shrink-0"
-              title="Exportar documentación técnica a bloques nativos de Notion"
-            >
-              <NotionLogoIcon className="w-3.5 h-3.5" />
-              <span>Exportar a Notion</span>
-            </button>
+            {notionEnabled && (
+              <button
+                type="button"
+                onClick={() => setIsNotionModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-2xs hover:shadow-xs active:translate-y-0.5 cursor-pointer shrink-0"
+                title="Exportar documentación técnica a bloques nativos de Notion"
+              >
+                <NotionLogoIcon className="w-3.5 h-3.5" />
+                <span>Exportar a Notion</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -581,7 +585,7 @@ export function DocumentationViewer({
                     </pre>
                   )
                 },
-                code: ({ node, className, children, ...props }: any) => {
+                code: ({ node: _node, className: _className, children, ...props }: any) => {
                   return (
                     <code
                       className="bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded text-[13px] font-mono border border-slate-700/60 font-medium"
@@ -600,17 +604,19 @@ export function DocumentationViewer({
       </div>
 
       {/* Modal para exportación nativa a Notion */}
-      <NotionExportModal
-        isOpen={isNotionModalOpen}
-        onClose={() => setIsNotionModalOpen(false)}
-        documentationId={doc._id}
-        documentTitle={
-          repoCleanName
-            ? `Documentación: ${repoCleanName}${activeSectionId !== 'all' ? ` - ${activeTitle}` : ''}`
-            : activeTitle
-        }
-        markdownContent={activeSectionId === 'all' ? cleanContent : activeContent}
-      />
+      {notionEnabled && (
+        <NotionExportModal
+          isOpen={isNotionModalOpen}
+          onClose={() => setIsNotionModalOpen(false)}
+          documentationId={doc._id}
+          documentTitle={
+            repoCleanName
+              ? `Documentación: ${repoCleanName}${activeSectionId !== 'all' ? ` - ${activeTitle}` : ''}`
+              : activeTitle
+          }
+          markdownContent={activeSectionId === 'all' ? cleanContent : activeContent}
+        />
+      )}
     </div>
   )
 }

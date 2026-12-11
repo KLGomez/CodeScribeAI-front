@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useJobStore } from '../features/jobs/store/jobStore'
 import { useJobSSE } from '../features/jobs/hooks/useJobSSE'
 import { docApi } from '../features/documentation/api/docApi'
-import { formatDate } from '../lib/utils'
+import { formatDate, isNotionEnabled } from '../lib/utils'
+import { useServerWakeStore } from '../lib/serverWakeStore'
 import { NotionSettingsCard } from '../components/integrations/NotionSettingsCard'
 import { AccountSettingsCard } from '../components/AccountSettingsCard'
 import { useAuthStore } from '../features/auth/store/authStore'
@@ -29,13 +30,15 @@ function formatStage(stage?: string): string {
 export function DashboardPage() {
   const { user } = useAuthStore()
   const { activeJobId, jobs } = useJobStore()
+  const { isWakingUp, wakeMessage } = useServerWakeStore()
   const queryClient = useQueryClient()
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const notionEnabled = isNotionEnabled()
 
   // Suscribirse a eventos SSE para el trabajo activo
   useJobSSE(activeJobId)
 
-  const { data: docs, isLoading } = useQuery({
+  const { data: docs, isLoading, isError, refetch } = useQuery({
     queryKey: ['documentation'],
     queryFn: docApi.getAll,
   })
@@ -76,6 +79,19 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {/* Banner de arranque en frío (Render Free) */}
+      {isWakingUp && (
+        <div
+          role="status"
+          className="p-4 rounded-2xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/80 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 flex items-center gap-3 shadow-sm"
+        >
+          <div className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin shrink-0" />
+          <p className="text-xs sm:text-sm font-medium">
+            {wakeMessage || 'Despertando el servidor gratuito… puede demorar hasta 60 segundos'}
+          </p>
+        </div>
+      )}
+
       {/* Banner de trabajo activo (SSE) */}
         {activeJob && (
           <div
@@ -115,6 +131,17 @@ export function DashboardPage() {
                   Ver documentación →
                 </Link>
               )}
+
+              {activeJob.status === 'error' &&
+                (activeJob.errorCode === 'DAILY_CAP_REACHED' ||
+                  activeJob.errorCode === 'SERVICE_PAUSED') && (
+                  <Link
+                    to="/demo"
+                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition-colors shrink-0"
+                  >
+                    Ver Demo Estático →
+                  </Link>
+                )}
             </div>
 
             {activeJob.status === 'processing' && (
@@ -164,6 +191,29 @@ export function DashboardPage() {
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Cargando documentaciones...</span>
+          </div>
+        ) : isError ? (
+          /* Estado de Error con Reintento */
+          <div
+            role="alert"
+            className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-10 text-center shadow-sm max-w-2xl mx-auto transition-colors"
+          >
+            <div className="w-14 h-14 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-2xs">
+              ⚠️
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-50 mb-2">
+              No se pudieron cargar tus documentaciones
+            </h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto leading-relaxed">
+              Ocurrió un error al consultar el servidor. Verifica tu conexión e intenta nuevamente.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+            >
+              Reintentar
+            </button>
           </div>
         ) : !docs || docs.length === 0 ? (
           /* Empty State Adaptable */
@@ -272,18 +322,20 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* Sección de Integraciones de Workspace */}
-        <section className="mt-12 pt-8 border-t border-slate-200/80 dark:border-slate-800/80">
-          <div className="mb-4">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              Integraciones de Espacios de Trabajo
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Conecta tus herramientas favoritas para exportar y sincronizar documentación técnica automáticamente.
-            </p>
-          </div>
-          <NotionSettingsCard />
-        </section>
+        {/* Sección de Integraciones de Workspace (habilitada detrás de VITE_NOTION_ENABLED) */}
+        {notionEnabled && (
+          <section className="mt-12 pt-8 border-t border-slate-200/80 dark:border-slate-800/80">
+            <div className="mb-4">
+              <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                Integraciones de Espacios de Trabajo
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Conecta tus herramientas favoritas para exportar y sincronizar documentación técnica automáticamente.
+              </p>
+            </div>
+            <NotionSettingsCard />
+          </section>
+        )}
 
         {/* Zona de Peligro - Configuración de Cuenta */}
         <section className="mt-8">

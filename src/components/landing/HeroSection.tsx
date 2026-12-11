@@ -1,17 +1,23 @@
+import { Link } from 'react-router-dom'
 import { ThemeToggle } from '../shared/ThemeToggle'
+import { getGithubOAuthUrl } from '../../lib/utils'
 
 export interface HeroSectionProps {
   onGithubLogin?: () => void
   onDemoAccess?: () => void
   loadingDemo?: boolean
   githubOAuthUrl?: string
+  authError?: string | null
+  onDismissError?: () => void
 }
 
 export function HeroSection({
   onGithubLogin,
   onDemoAccess,
   loadingDemo = false,
-  githubOAuthUrl = import.meta.env.VITE_GITHUB_OAUTH_URL || 'http://localhost:3001/api/auth/github',
+  githubOAuthUrl = getGithubOAuthUrl(),
+  authError = null,
+  onDismissError,
 }: HeroSectionProps) {
   const handleGithubClick = () => {
     if (onGithubLogin) {
@@ -58,6 +64,28 @@ export function HeroSection({
       </div>
 
       <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
+        {authError && (
+          <div
+            role="alert"
+            className="mb-6 w-full max-w-xl flex items-start justify-between gap-3 px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs sm:text-sm text-left shadow-xs"
+          >
+            <div className="flex items-start gap-2.5">
+              <span aria-hidden="true" className="text-base leading-none mt-0.5">⚠️</span>
+              <span>{authError}</span>
+            </div>
+            {onDismissError && (
+              <button
+                type="button"
+                onClick={onDismissError}
+                aria-label="Cerrar aviso de error"
+                className="text-rose-500 hover:text-rose-700 dark:hover:text-rose-100 font-bold px-1 cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Pill Badge superior SaaS */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs mb-8 transition-colors hover:border-slate-300 dark:hover:border-slate-700">
           <span className="flex h-2 w-2 relative">
@@ -65,7 +93,7 @@ export function HeroSection({
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
           <span className="text-xs font-medium text-slate-700 dark:text-slate-300 tracking-wide">
-            Potenciado por Google Gemini 2.0 &amp; Modelos Flash
+            Potenciado por Google Gemini 3.8 Flash
           </span>
         </div>
 
@@ -80,7 +108,7 @@ export function HeroSection({
         {/* Bajada / Subtítulo descriptivo */}
         <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed mb-10">
           Genera documentación técnica profesional, diagramas interactivos de arquitectura
-          y análisis de módulos de tus repositorios de GitHub en segundos.
+          y análisis de módulos de tus repositorios públicos de GitHub en segundos.
         </p>
 
         {/* Botones de acción con microinteracciones */}
@@ -143,11 +171,21 @@ export function HeroSection({
           </button>
         </div>
 
-        {/* Leyenda aclaratoria inferior */}
-        <p className="mt-8 text-xs text-slate-500 dark:text-slate-500 max-w-md mx-auto leading-relaxed">
-          Autentícate con tu cuenta de GitHub para analizar repositorios privados y públicos,
+        {/* Leyenda aclaratoria inferior honesta */}
+        <p className="mt-8 text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+          Autentícate con tu cuenta de GitHub (acceso de solo lectura a tu perfil, sin permisos sobre repositorios)
+          para analizar <strong className="font-semibold text-slate-700 dark:text-slate-300">repositorios públicos de GitHub</strong>,
           o prueba el modo demostración interactivo al instante.
         </p>
+
+        <div className="mt-3 flex items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+          <Link
+            to="/privacidad"
+            className="underline underline-offset-4 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium"
+          >
+            Política de Privacidad y Seguridad
+          </Link>
+        </div>
 
         {/* Vista previa miniatura o Social Proof de Características */}
         <div className="mt-16 pt-10 border-t border-slate-200/70 dark:border-slate-800 w-full grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">

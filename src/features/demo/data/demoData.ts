@@ -135,7 +135,7 @@ export const DEMO_FILE_TREE: DemoFileItem[] = [
 ]
 
 /**
- * Contenido Markdown técnico de demostración generado con IA
+ * Contenido Markdown técnico de demostración curado (sin consumo de cuota LLM)
  */
 export const DEMO_MARKDOWN_CONTENT = `# Documentación Técnica: AuthButton.tsx
 
@@ -152,7 +152,17 @@ Gestiona el flujo de autenticación de usuarios mediante OAuth con GitHub. Actú
 * Consume el estado global \`useAuthStore\` (Zustand) para invocar el método asíncrono \`authenticate()\`.
 * Mantiene un estado local derivado \`isPending\` para deshabilitar el botón y renderizar un spinner, previniendo solicitudes de red duplicadas.
 
-## 4. Dependencias y Efectos
+## 4. Diagrama de Arquitectura y Flujo OAuth
+\`\`\`mermaid
+flowchart LR
+  U[Usuario] -->|Clic en GitHub Login| A[AuthButton]
+  A -->|Redirección OAuth| G[GitHub OAuth]
+  G -->|Código de un solo uso| C[AuthCallbackPage]
+  C -->|POST /auth/exchange| B[Backend API]
+  B -->|JWT + Perfil| S[useAuthStore]
+\`\`\`
+
+## 5. Dependencias y Efectos
 * Interactúa con el servicio de enrutamiento nativo (\`window.location\`) para la redirección al callback de GitHub.
-* Integrado con el hook \`useToast\` para emitir alertas no bloqueantes en caso de fallo de red (HTTP 401/500).
+* Integrado con el sistema de alertas para emitir notificaciones no bloqueantes en caso de fallo de red (HTTP 401/500).
 `

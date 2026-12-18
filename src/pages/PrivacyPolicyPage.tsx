@@ -50,10 +50,10 @@ export function PrivacyPolicyPage() {
             </h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong>Base de datos (MongoDB):</strong> Guardamos tu perfil básico de GitHub (identificador, nombre de usuario, avatar, correo), el historial de trabajos de análisis y las documentaciones generadas.
+                <strong>Base de datos (MongoDB):</strong> Guardamos tu perfil de GitHub, el token de acceso cifrado, las documentaciones y el historial de análisis. Este historial incluye la URL del repositorio, la revisión analizada y las métricas disponibles de las llamadas a IA. Si eliminas un documento, se libera su cupo y se conserva el registro de consumo.
               </li>
               <li>
-                <strong>Cola de análisis (Redis / BullMQ):</strong> Los metadatos temporales de los trabajos completados o fallidos en la cola se retienen automáticamente un máximo de <strong>24 horas</strong> (<code>86400s</code>) y luego se depuran.
+                <strong>Cola de análisis (Redis / BullMQ):</strong> La cola está configurada para depurar los trabajos completados o fallidos después de 24 horas. La limpieza se activa al finalizar otros trabajos, por lo que puede demorarse si no hay actividad.
               </li>
               <li>
                 <strong>Credenciales de Notion:</strong> Si la integración está habilitada y vinculas Notion, el token OAuth se cifra en reposo con <code>AES-256-GCM</code> antes de almacenarse en MongoDB y nunca se expone al navegador ni en logs.

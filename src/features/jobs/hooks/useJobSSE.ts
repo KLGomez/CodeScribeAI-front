@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { jobApi } from '../api/jobApi'
+import { isPending } from '../../../types/job.types'
 import { SSEHttpError, useSSE } from '../../../hooks/useSSE'
 import { useJobStore } from '../store/jobStore'
 import type { JobSSEEvent } from '../../../types/job.types'
@@ -63,33 +66,71 @@ function mapSSEError(err?: Error): { errorCode: string; errorMessage: string } {
   }
 }
 
-/**
- * Subscribes to the SSE stream for a specific job with typed stages and progress.
- * Automatically closes when the job reaches a terminal state (done | error).
- */
-export function useJobSSE(jobId: string | null) {
-  const { updateJobFromSSE } = useJobStore()
+const POLL_MS = 5000
+
+export function useJobSSE(jobId: string | null, pollOnly = false) {
+  const update = useJobStore((state) => state.updateJobFromSSE)
+  const [notice, setNotice] = useState('')
+  const [unavailable, setUnavailable] = useState(false)
+  const polling = !!notice || pollOnly
 
   const { close } = useSSE<JobSSEEvent>({
     url: `/jobs/${jobId}/stream`,
-    enabled: !!jobId,
+    enabled: !!jobId && !polling,
+    inactivityTimeoutMs: 25000,
     onMessage: (data) => {
       if (!jobId) return
-      updateJobFromSSE(jobId, data)
-      if (data.status === 'done' || data.status === 'error') {
-        close()
-      }
+      update(jobId, data)
+      if (!isPending(data.status)) close()
     },
     onError: (err) => {
-      if (jobId) {
-        const mapped = mapSSEError(err)
-        updateJobFromSSE(jobId, {
-          status: 'error',
-          progress: 0,
-          errorCode: mapped.errorCode,
-          errorMessage: mapped.errorMessage,
-        })
-      }
+      if (jobId) setNotice(mapSSEError(err).errorMessage)
     },
   })
+
+  useEffect(() => {
+    if (!jobId || !polling) return
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    async function check(id: string) {
+      try {
+        const job = await jobApi.getById(id, controller.signal)
+        if (controller.signal.aborted) return
+        setUnavailable(false)
+        update(id, job)
+        if (!isPending(job.status)) return
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setUnavailable(true)
+        const status = (error as { response?: { status: number } }).response?.status
+        if (status === 403 || status === 404) {
+          setNotice('Ya no se puede consultar este análisis.')
+          return
+        }
+      }
+      timer = setTimeout(() => void check(id), POLL_MS)
+    }
+    const resume = () => {
+      if (!pollOnly) {
+        setNotice('')
+        setUnavailable(false)
+      }
+    }
+    window.addEventListener('online', resume)
+    void check(jobId)
+    return () => {
+      window.removeEventListener('online', resume)
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [jobId, polling, pollOnly, update])
+
+  return {
+    notice: jobId ? notice : '',
+    unavailable: !!jobId && unavailable,
+    reconnect: () => {
+      setNotice('')
+      setUnavailable(false)
+    },
+  }
 }

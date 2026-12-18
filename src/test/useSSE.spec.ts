@@ -19,6 +19,21 @@ describe('useSSE', () => {
     vi.useRealTimers()
   })
 
+  it('notifica un cierre prematuro y respeta el cierre solicitado', () => {
+    const onError = vi.fn()
+    const { result } = renderHook(() =>
+      useSSE({ url: '/jobs/a/stream', onMessage: vi.fn(), onError }),
+    )
+    const init = vi.mocked(fetchEventSource).mock.calls[0][1]
+    init?.onclose?.()
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: 'SSE_CLOSED' }))
+    const second = renderHook(() => useSSE({ url: '/jobs/b/stream', onMessage: vi.fn(), onError }))
+    second.result.current.close()
+    vi.mocked(fetchEventSource).mock.calls[1][1]?.onclose?.()
+    expect(onError).toHaveBeenCalledTimes(1)
+    result.current.close()
+  })
+
   it('envía Authorization header y NO expone el token en la query string de la URL', () => {
     localStorage.setItem(
       'codescribe-auth',

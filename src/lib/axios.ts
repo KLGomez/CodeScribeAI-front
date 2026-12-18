@@ -54,6 +54,8 @@ api.interceptors.response.use(
 
     if (
       config &&
+      config.method === 'get' &&
+      !config.signal?.aborted &&
       isColdStartRetryableError(error) &&
       retryCount < COLD_START_BACKOFF_MS.length
     ) {

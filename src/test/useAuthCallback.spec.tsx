@@ -24,6 +24,23 @@ describe('useAuthCallback', () => {
     useAuthStore.setState({ token: null, user: null, isAuthenticated: false })
   })
 
+  it('retira el código antes del canje y evita registrar el error con datos de la petición', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const history = vi.spyOn(window.history, 'replaceState')
+    vi.mocked(authApi.exchangeCode).mockRejectedValueOnce({ config: { data: mockParams.toString() } })
+    try {
+      renderHook(() => useAuthCallback())
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/?error=auth_failed', { replace: true }))
+      expect(history).toHaveBeenNthCalledWith(1, {}, '', '/auth/callback')
+      expect(history.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(authApi.exchangeCode).mock.invocationCallOrder[0])
+      expect(log).not.toHaveBeenCalled()
+      expect(useAuthStore.getState().isAuthenticated).toBe(false)
+    } finally {
+      log.mockRestore()
+      history.mockRestore()
+    }
+  })
+
   it('canjea el código de autorización por token y usuario y limpia la URL', async () => {
     const mockUser = {
       id: 'user-1',

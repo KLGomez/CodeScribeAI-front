@@ -29,6 +29,7 @@ describe('LandingPage', () => {
 
     const privacyLink = screen.getByRole('link', { name: /Política de Privacidad/i })
     expect(privacyLink).toHaveAttribute('href', '/privacidad')
+    expect(screen.getByText(/perfil y a tus direcciones de correo electrónico/i)).toBeInTheDocument()
     expect(screen.getAllByText(/repositorios públicos de GitHub/i).length).toBeGreaterThan(0)
   })
 

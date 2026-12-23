@@ -47,6 +47,20 @@ describe('axios cold-start retry (S-2.2)', () => {
     expect(useServerWakeStore.getState().isWakingUp).toBe(false)
   })
 
+  it('evita enviar dos veces un análisis cuando no se confirma el POST', async () => {
+    const adapter = vi
+      .fn()
+      .mockRejectedValue({
+        config: { url: '/repositories/analyze', method: 'post' },
+        response: { status: 502 },
+      })
+    api.defaults.adapter = adapter
+    await expect(api.post('/repositories/analyze')).rejects.toMatchObject({
+      response: { status: 502 },
+    })
+    expect(adapter).toHaveBeenCalledTimes(1)
+  })
+
   it('no reintenta cuando 503 tiene errorCode SERVICE_PAUSED', async () => {
     const adapterSpy = vi.fn().mockRejectedValueOnce({
       response: { status: 503, data: { errorCode: 'SERVICE_PAUSED' } },

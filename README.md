@@ -113,6 +113,14 @@ docker run -d -p 8080:8080 -e API_ORIGIN=https://api.codescribe.ejemplo.com --na
 
 ---
 
+## Seguimiento de análisis
+
+El panel recupera los trabajos activos de la cuenta al abrirse. Usa hasta tres conexiones SSE y consulta por HTTP cada cinco segundos los trabajos restantes. Si una conexión se corta, conserva el último progreso confirmado y consulta el estado por HTTP. El botón **Reconectar** permite retomar el seguimiento en tiempo real.
+
+**Cancelar análisis** está disponible mientras el trabajo siga en cola. Una vez iniciado, el procesamiento continúa. El cupo incluye documentos guardados y análisis pendientes. El consumo acumulado se conserva aunque se elimine un documento.
+
+Si el servidor no confirma un envío, consulta **Mis Documentaciones** antes de repetirlo. El cliente evita reenviar automáticamente las solicitudes de creación.
+
 ## 📄 Licencia
 
 Distribuido bajo licencia **MIT**. Consulta [LICENSE](./LICENSE) para más información.

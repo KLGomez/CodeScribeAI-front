@@ -115,8 +115,7 @@ export function useSSE<T = SSEMessagePayload>({
           'SSE_TIMEOUT',
           true,
         )
-        errorReported = true
-        onErrorRef.current?.(timeoutErr)
+        reportErrorOnce(timeoutErr)
         ctrl.abort()
       }, inactivityTimeoutMs)
     }
@@ -166,6 +165,7 @@ export function useSSE<T = SSEMessagePayload>({
         throw new SSEHttpError(message, response.status, errorCode, isFatal)
       },
       onmessage(event) {
+        if (ctrl.signal.aborted) return
         resetInactivityTimer()
         try {
           const parsed = JSON.parse(event.data) as T
@@ -175,7 +175,7 @@ export function useSSE<T = SSEMessagePayload>({
         }
       },
       onclose() {
-        clearInactivityTimer()
+        reportErrorOnce(new SSEHttpError('Se cerró la conexión antes de recibir el resultado.', undefined, 'SSE_CLOSED'))
       },
       onerror(err) {
         if (ctrl.signal.aborted || timedOut) {

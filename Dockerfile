@@ -25,7 +25,7 @@ RUN if [ "$REQUIRE_PROD_URLS" = "true" ]; then \
     fi
 
 COPY package*.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --maxsockets=8 --fetch-retries=3
 
 COPY . .
 RUN npm run build
@@ -36,7 +36,7 @@ FROM nginxinc/nginx-unprivileged:alpine
 ENV API_ORIGIN=""
 
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx-security-headers.conf /etc/nginx/conf.d/security-headers.conf
+COPY nginx-security-headers.conf /etc/nginx/security-headers.conf
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 
 EXPOSE 8080

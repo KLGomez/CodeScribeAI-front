@@ -173,9 +173,9 @@ export function HeroSection({
 
         {/* Leyenda aclaratoria inferior honesta */}
         <p className="mt-8 text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
-          Autentícate con tu cuenta de GitHub (acceso de solo lectura a tu perfil, sin permisos sobre repositorios)
-          para analizar <strong className="font-semibold text-slate-700 dark:text-slate-300">repositorios públicos de GitHub</strong>,
-          o prueba el modo demostración interactivo al instante.
+          Al iniciar sesión con GitHub, solicitamos acceso de lectura a tu perfil y a tus direcciones de correo electrónico.
+          Solo analizamos <strong className="font-semibold text-slate-700 dark:text-slate-300">repositorios públicos de GitHub</strong>.
+          También puedes probar la demo sin iniciar sesión.
         </p>
 
         <div className="mt-3 flex items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">

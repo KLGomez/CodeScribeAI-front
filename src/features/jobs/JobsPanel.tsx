@@ -6,10 +6,12 @@ import type { User } from '../../types/user.types'
 import { jobApi } from './api/jobApi'
 import { useJobStore } from './store/jobStore'
 import { useJobSSE } from './hooks/useJobSSE'
+import { AnalysisProgress } from './AnalysisProgress'
 
 const stages: Record<string, string> = {
-  conectando: 'Conectando con GitHub',
-  leyendo_repositorio: 'Leyendo el repositorio',
+  conectando: 'Preparando el motor de análisis',
+  leyendo_repositorio: 'Analizando el repositorio y generando la documentación',
+  analizando_y_generando: 'Analizando el repositorio y generando la documentación',
   generando_documentacion: 'Generando documentación',
   guardando: 'Guardando documentación',
 }
@@ -131,7 +133,6 @@ function JobCard({ job, pollOnly }: { job: Job; pollOnly: boolean }) {
             className={`mt-1 text-sm font-semibold ${job.status === 'error' ? 'text-rose-600 dark:text-rose-400' : ''}`}
           >
             {title}
-            {job.status === 'processing' && ` · ${job.progress}%`}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -165,14 +166,7 @@ function JobCard({ job, pollOnly }: { job: Job; pollOnly: boolean }) {
           )}
         </div>
       </div>
-      {job.status === 'processing' && (
-        <progress
-          className="mt-3 h-2 w-full accent-emerald-600"
-          aria-label="Progreso del análisis"
-          value={job.progress}
-          max={100}
-        />
-      )}
+      {job.status === 'processing' && <AnalysisProgress createdAt={job.createdAt} />}
       {cancel.isError && pending && (
         <p className="mt-2 text-xs" role="alert">
           {job.status === 'queued'

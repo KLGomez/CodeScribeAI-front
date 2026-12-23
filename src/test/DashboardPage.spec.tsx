@@ -108,7 +108,12 @@ describe('DashboardPage', () => {
     vi.mocked(jobApi.active).mockResolvedValueOnce([job])
     vi.mocked(docApi.getAll).mockResolvedValue([])
     vi.mocked(jobApi.cancel).mockRejectedValueOnce({ response: { status: 409 } })
-    vi.mocked(jobApi.getById).mockResolvedValueOnce({ ...job, status: 'processing', progress: 45 })
+    vi.mocked(jobApi.getById).mockResolvedValueOnce({
+      ...job,
+      status: 'processing',
+      stage: 'analizando_y_generando',
+      progress: 40,
+    })
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
@@ -119,7 +124,9 @@ describe('DashboardPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cancelar análisis' }))
     expect(await screen.findByText(/ya empezó/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancelar análisis' })).not.toBeInTheDocument()
-    expect(screen.getByText(/45%/)).toBeInTheDocument()
+    expect(screen.getByText(/Analizando el repositorio y generando la documentación/)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Progreso del análisis' })).not.toHaveAttribute('value')
+    expect(screen.queryByText(/40%/)).not.toBeInTheDocument()
   })
 
   it('muestra estado de error con botón Reintentar cuando falla la carga (isError)', async () => {

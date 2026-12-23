@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { jobApi } from '../features/jobs/api/jobApi'
 import { useJobSSE } from '../features/jobs/hooks/useJobSSE'
 import { useJobStore } from '../features/jobs/store/jobStore'
 import * as useSSEModule from '../hooks/useSSE'
+import { SSEHttpError } from '../hooks/useSSE'
 
 describe('useJobSSE', () => {
   beforeEach(() => {
@@ -30,11 +32,7 @@ describe('useJobSSE', () => {
     vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
       capturedOnMessage = options.onMessage
       return {
-        isConnected: true,
-        data: null,
-        error: null,
         close: mockClose,
-        reconnect: vi.fn(),
       }
     })
 
@@ -60,11 +58,7 @@ describe('useJobSSE', () => {
     vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
       capturedOnMessage = options.onMessage
       return {
-        isConnected: true,
-        data: null,
-        error: null,
         close: mockClose,
-        reconnect: vi.fn(),
       }
     })
 
@@ -82,28 +76,56 @@ describe('useJobSSE', () => {
     expect(mockClose).toHaveBeenCalledTimes(1)
   })
 
-  it('mapea y almacena error tipificado cuando falla la conexión SSE', () => {
-    let capturedOnError: (() => void) | undefined
-
-    vi.spyOn(useSSEModule, 'useSSE').mockImplementation((options: any) => {
-      capturedOnError = options.onError
-      return {
-        isConnected: false,
-        data: null,
-        error: new Error('Network error'),
-        close: vi.fn(),
-        reconnect: vi.fn(),
-      }
+  it('al recuperar la red sale del modo de consulta y vuelve a escuchar eventos', async () => {
+    const get = vi.spyOn(jobApi, 'getById').mockRejectedValueOnce(new Error('offline'))
+    const sse = vi.spyOn(useSSEModule, 'useSSE').mockReturnValue({ close: vi.fn() })
+    const { result } = renderHook(() => useJobSSE('job123'))
+    act(() => sse.mock.calls[0][0].onError?.(new Error('offline')))
+    await waitFor(() => expect(result.current.unavailable).toBe(true))
+    expect(sse.mock.calls.at(-1)?.[0].enabled).toBe(false)
+    act(() => {
+      window.dispatchEvent(new Event('online'))
     })
-
-    renderHook(() => useJobSSE('job123'))
-
-    expect(capturedOnError).toBeDefined()
-    capturedOnError!()
-
-    const updatedJob = useJobStore.getState().jobs.job123
-    expect(updatedJob.status).toBe('error')
-    expect(updatedJob.errorCode).toBe('AI_UNAVAILABLE')
-    expect(updatedJob.errorMessage).toContain('conexión en tiempo real')
+    expect(result.current.unavailable).toBe(false)
+    expect(sse.mock.calls.at(-1)?.[0].enabled).toBe(true)
+    expect(get.mock.calls[0][1]?.aborted).toBe(true)
   })
+
+  it('conserva el progreso ante un corte y recupera el resultado por HTTP', async () => {
+    const get = vi.spyOn(jobApi, 'getById').mockResolvedValueOnce({
+      ...useJobStore.getState().jobs.job123,
+      status: 'done',
+      documentationId: 'doc-final',
+      progress: 100,
+    })
+    const sse = vi.spyOn(useSSEModule, 'useSSE').mockReturnValue({ close: vi.fn() })
+    const { result } = renderHook(() => useJobSSE('job123'))
+    act(() => sse.mock.calls[0][0].onError?.())
+    expect(useJobStore.getState().jobs.job123.status).toBe('queued')
+    expect(result.current.notice).toMatch(/conexión en tiempo real/)
+    await waitFor(() =>
+      expect(useJobStore.getState().jobs.job123.documentationId).toBe('doc-final'),
+    )
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [429, 'DAILY_CAP_REACHED', /límite diario/],
+    [429, 'FREE_LIMIT_REACHED', /análisis gratuitos/],
+    [503, 'SERVICE_PAUSED', /temporalmente pausado/],
+  ] as const)(
+    'muestra el aviso %s %s sin declarar un fallo del análisis',
+    async (status, code, message) => {
+      vi.spyOn(jobApi, 'getById').mockRejectedValueOnce(new Error('offline'))
+      const sse = vi.spyOn(useSSEModule, 'useSSE').mockReturnValue({ close: vi.fn() })
+      const { result } = renderHook(() => useJobSSE('job123'))
+      act(() => sse.mock.calls[0][0].onError?.(new SSEHttpError('error', status, code, true)))
+      await waitFor(() => expect(result.current.unavailable).toBe(true))
+      expect(result.current.notice).toMatch(message)
+      expect(useJobStore.getState().jobs.job123.status).toBe('queued')
+      act(() => result.current.reconnect())
+      expect(result.current.notice).toBe('')
+      expect(sse.mock.calls.at(-1)?.[0].enabled).toBe(true)
+    },
+  )
 })

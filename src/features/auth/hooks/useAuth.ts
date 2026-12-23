@@ -33,6 +33,8 @@ export function useAuthCallback() {
       return
     }
 
+    // Evitar que el código permanezca en el historial durante el canje.
+    window.history.replaceState({}, '', '/auth/callback')
     authApi
       .exchangeCode(code)
       .then(({ token, user }) => {
@@ -40,8 +42,7 @@ export function useAuthCallback() {
         window.history.replaceState({}, '', '/dashboard')
         navigate('/dashboard', { replace: true })
       })
-      .catch((err) => {
-        console.error('[Auth] Code exchange failed:', err)
+      .catch(() => {
         setError('Error al canjear el código de autorización.')
         window.history.replaceState({}, '', '/')
         navigate('/?error=auth_failed', { replace: true })

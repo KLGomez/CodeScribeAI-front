@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useNotionStore } from '../features/integrations/store/useNotionStore'
 import { notionApi } from '../features/integrations/api/notionApi'
@@ -10,6 +10,7 @@ export function NotionCallbackPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const setNotionConnected = useNotionStore((state) => state.setNotionConnected)
+  const processedRef = useRef(false)
 
   const initialError = searchParams.get('error')
   const code = searchParams.get('code')
@@ -33,11 +34,19 @@ export function NotionCallbackPage() {
   })
 
   useEffect(() => {
+    if (processedRef.current) return
+    processedRef.current = true
+
+    // Limpiar parámetros sensibles (?code=, ?state=, ?error=) de la URL inmediatamente
+    if (window.location.search) {
+      window.history.replaceState({}, '', '/auth/notion/callback')
+    }
+
     let isCancelled = false
 
     if (initialError || !code) {
       const timer = setTimeout(() => {
-        if (!isCancelled) navigate('/dashboard')
+        if (!isCancelled) navigate('/dashboard', { replace: true })
       }, 3000)
       return () => {
         isCancelled = true
@@ -53,7 +62,7 @@ export function NotionCallbackPage() {
         setNotionConnected(true, data.workspaceName)
         setStatus('success')
         setTimeout(() => {
-          if (!isCancelled) navigate('/dashboard')
+          if (!isCancelled) navigate('/dashboard', { replace: true })
         }, 1500)
       })
       .catch((err) => {
@@ -61,17 +70,17 @@ export function NotionCallbackPage() {
         setStatus('error')
         const msg =
           err?.response?.data?.message ||
-          'Error al completar la vinculación con Notion. Por favor, reintenta.'
+          'Error al completar la vinculación con Notion. Por favor, reintenta desde el Dashboard.'
         setErrorMessage(msg)
         setTimeout(() => {
-          if (!isCancelled) navigate('/dashboard')
+          if (!isCancelled) navigate('/dashboard', { replace: true })
         }, 3500)
       })
 
     return () => {
       isCancelled = true
     }
-  }, [searchParams, navigate, setNotionConnected, code, state, initialError])
+  }, [navigate, setNotionConnected, code, state, initialError])
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 flex items-center justify-center p-4 transition-colors duration-200">
@@ -116,7 +125,7 @@ export function NotionCallbackPage() {
         )}
 
         {status === 'error' && (
-          <div className="flex flex-col items-center">
+          <div role="alert" className="flex flex-col items-center">
             <div className="w-14 h-14 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4 border border-rose-200 dark:border-rose-800/80">
               <svg
                 className="w-7 h-7"
@@ -139,7 +148,7 @@ export function NotionCallbackPage() {
             </p>
             <button
               type="button"
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate('/dashboard', { replace: true })}
               className="mt-5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-4 cursor-pointer"
             >
               Volver al Dashboard ahora

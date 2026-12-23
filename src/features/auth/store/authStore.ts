@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '../../../types/user.types'
+import { useJobStore } from '../../jobs/store/jobStore'
 import api from '../../../lib/axios'
 
 interface AuthState {
@@ -18,9 +19,12 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       isAuthenticated: false,
-      setAuth: (user, token) =>
-        set({ user, token, isAuthenticated: true }),
+      setAuth: (user, token) => {
+        if (get().user?.id !== user.id) useJobStore.setState({jobs:{},activeJobId:null})
+        set({ user, token, isAuthenticated: true })
+      },
       logout: () => {
+        useJobStore.setState({jobs:{},activeJobId:null})
         set({ user: null, token: null, isAuthenticated: false })
         localStorage.removeItem('codescribe-auth')
         window.location.href = '/'
@@ -32,6 +36,7 @@ export const useAuthStore = create<AuthState>()(
         })
         localStorage.removeItem('codescribe-auth')
         sessionStorage.clear()
+        useJobStore.setState({jobs:{},activeJobId:null})
         set({ user: null, token: null, isAuthenticated: false })
       },
     }),

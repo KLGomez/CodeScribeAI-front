@@ -4,5 +4,6 @@ export interface Documentation {
   content: string
   sections: string[]
   tokensUsed: number
+  modelUsed?: string
   createdAt: string
 }

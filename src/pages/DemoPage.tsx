@@ -5,6 +5,8 @@ import 'driver.js/dist/driver.css'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { ThemeToggle } from '../components/shared/ThemeToggle'
+import { MermaidViewer } from '../components/shared/MermaidViewer'
+import { getGithubOAuthUrl } from '../lib/utils'
 import {
   DEMO_FILE_TREE,
   DEMO_MARKDOWN_CONTENT,
@@ -22,7 +24,7 @@ export function DemoPage() {
   )
   const [fileFilter, setFileFilter] = useState('')
   const [copied, setCopied] = useState(false)
-  const [isSimulatingGen, setIsSimulatingGen] = useState(false)
+  const [showDemoNotice, setShowDemoNotice] = useState(false)
 
   // Iniciar el recorrido interactivo con driver.js
   const startTour = useCallback(() => {
@@ -60,7 +62,7 @@ export function DemoPage() {
           popover: {
             title: 'Aquí ocurre la magia',
             description:
-              'Gemini analiza tu código y redacta documentación técnica profunda, clara y estructurada en segundos.',
+              'Gemini analiza tu código y redacta documentación técnica profunda, diagramas Mermaid y arquitectura en segundos.',
             side: 'left',
             align: 'start',
           },
@@ -177,13 +179,17 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
 * **Tipo:** Módulo TypeScript / React
 * **Exportaciones Principales:** Funciones y tipos tipados fuertemente.
 
-## 3. Gestión de Estado y Lógica
+## 3. Flujo de Dependencias
+\`\`\`mermaid
+flowchart TD
+  M[${fileName}] --> S[Estado / Store]
+  M --> U[Utilidades Compartidas]
+  S --> UI[Renderizado React]
+\`\`\`
+
+## 4. Gestión de Estado y Lógica
 * Gestiona su ciclo de vida respetando los principios de inmutabilidad y bajo acoplamiento.
 * Se integra de forma armónica con el resto de componentes del sistema.
-
-## 4. Dependencias y Efectos
-* Optimizado por el compilador para reducir la huella en tiempo de ejecución.
-* Diseñado para máxima mantenibilidad y extensibilidad.
 `
   }, [activeFile])
 
@@ -206,13 +212,14 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
     URL.revokeObjectURL(url)
   }
 
-  // Simular regeneración
-  const handleSimulateRegenerate = (e: React.FormEvent) => {
+  // Mostrar aviso instantáneo en modo demo curado sin spinner falso ni consumo de cuota
+  const handleDemoSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSimulatingGen(true)
-    setTimeout(() => {
-      setIsSimulatingGen(false)
-    }, 900)
+    setShowDemoNotice(true)
+  }
+
+  const handleGithubLogin = () => {
+    window.location.href = getGithubOAuthUrl()
   }
 
   // Renderizado recursivo del árbol de archivos
@@ -294,7 +301,7 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 selection:bg-emerald-500 selection:text-white transition-colors duration-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 selection:bg-emerald-500 selection:text-white transition-colors duration-200 flex flex-col">
       {/* Patrón SVG decorativo de cuadrícula fina para profundidad visual */}
       <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
         <svg
@@ -319,7 +326,7 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
 
       {/* Header Superior Limpio con Modo Oscuro */}
       <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-6 py-3.5 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               to="/"
@@ -333,39 +340,39 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
 
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Modo Demo Interactivo
+              Demo interactiva instantánea · Sin consumo de cuota
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Botón sutil para reiniciar el tutorial */}
             <button
               onClick={startTour}
               type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-all shadow-2xs hover:shadow-xs active:translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-all shadow-2xs hover:shadow-xs active:translate-y-0.5 cursor-pointer"
               title="Reiniciar el recorrido interactivo guiado"
             >
               <span className="text-emerald-500 text-sm">🧭</span>
-              <span>Reiniciar tutorial</span>
+              <span className="hidden sm:inline">Reiniciar tutorial</span>
             </button>
 
             {/* Alternador de Modo Claro / Oscuro */}
             <ThemeToggle />
 
-            {/* Acceso directo al Dashboard real */}
-            <Link
-              to="/dashboard"
-              className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-2.5 py-1.5 transition-colors"
+            {/* CTA visible en móvil y desktop para analizar repo real */}
+            <button
+              type="button"
+              onClick={handleGithubLogin}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white transition-all shadow-2xs cursor-pointer"
             >
-              <span>Ir al Dashboard</span>
-              <span>→</span>
-            </Link>
+              <span>Analizar mi repositorio con GitHub</span>
+            </button>
           </div>
         </div>
       </header>
 
       {/* Contenido Principal */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-1">
         {/* PASO 1: Selector / Input de Repositorio (#demo-repo-input) */}
         <section
           id="demo-repo-input"
@@ -380,7 +387,7 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
                 </h1>
               </div>
               <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
-                Experimenta cómo CodeScribe AI extrae la arquitectura y genera documentación técnica modular.
+                Demostración interactiva instantánea con ejemplo curado (sin consumo de cuota ni llamadas a la API de IA).
               </p>
             </div>
 
@@ -394,13 +401,13 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
                 Tokens: {selectedTokens.toLocaleString()} / {totalTokens.toLocaleString()}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-medium">
-                Gemini 2.0 Flash
+                Gemini 3.8 Flash
               </span>
             </div>
           </div>
 
           {/* Formulario de entrada de URL del Repositorio */}
-          <form onSubmit={handleSimulateRegenerate} className="flex flex-col sm:flex-row gap-3">
+          <form onSubmit={handleDemoSubmit} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -418,40 +425,27 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
 
             <button
               type="submit"
-              disabled={isSimulatingGen}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-medium rounded-xl text-sm transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer shrink-0 disabled:opacity-60 disabled:transform-none"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-medium rounded-xl text-sm transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer shrink-0"
             >
-              {isSimulatingGen ? (
-                <>
-                  <svg
-                    className="animate-spin -ml-1 mr-1.5 h-4 w-4 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    />
-                  </svg>
-                  <span>Analizando...</span>
-                </>
-              ) : (
-                <>
-                  <span>✨</span>
-                  <span>Generar Documentación</span>
-                </>
-              )}
+              <span>✨</span>
+              <span>Ver ejemplo curado</span>
             </button>
           </form>
+
+          {showDemoNotice && (
+            <div className="mt-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-xs text-emerald-900 dark:text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                Este entorno muestra un análisis curado de ejemplo al instante sin consumir cuota. Para analizar <strong>{repoUrl || 'tu repositorio público'}</strong> en tiempo real, continúa con GitHub.
+              </span>
+              <button
+                type="button"
+                onClick={handleGithubLogin}
+                className="font-semibold underline underline-offset-2 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-white shrink-0 cursor-pointer text-left sm:text-right"
+              >
+                Analizar con GitHub →
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Distribución en 2 Columnas: Explorador de Archivos (Izq) y Visor de Docs (Der) */}
@@ -550,7 +544,7 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
               </div>
 
               {/* Botones de Exportación */}
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                 <button
                   type="button"
                   onClick={handleCopy}
@@ -586,7 +580,7 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm transition-colors"
             >
               {/* Header interior del visor */}
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-sm">
                     ✨
@@ -596,17 +590,17 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
                       Documentación Técnica Generada
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Redacción automatizada por Google Gemini 2.0 Flash
+                      Redacción automatizada por Google Gemini 3.8 Flash
                     </p>
                   </div>
                 </div>
 
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md border border-emerald-200/60 dark:border-emerald-800/60 font-semibold">
-                  Generado en 1.8s
+                  Demo curado · $0 cuota
                 </span>
               </div>
 
-              {/* Renderizado de Markdown con estilos enriquecidos para modo claro y oscuro */}
+              {/* Renderizado de Markdown con diagramas Mermaid reales */}
               <div className="prose prose-slate dark:prose-invert max-w-none text-sm leading-relaxed">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
@@ -633,23 +627,49 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
                     strong: ({ ...props }) => (
                       <strong className="font-semibold text-slate-900 dark:text-slate-100" {...props} />
                     ),
-                    code: ({ inline, className, children, ...props }: any) => {
-                      if (inline) {
+                    pre: ({ children }: any) => {
+                      if (React.isValidElement(children)) {
+                        const codeProps = (children.props || {}) as { className?: string; children?: React.ReactNode }
+                        const match = /language-(\w+)/.exec(codeProps.className || '')
+                        const lang = match ? match[1] : ''
+                        let codeText = ''
+                        if (typeof codeProps.children === 'string') {
+                          codeText = codeProps.children
+                        } else if (Array.isArray(codeProps.children)) {
+                          codeText = codeProps.children
+                            .map((c: any) => (typeof c === 'string' ? c : c?.props?.children || ''))
+                            .join('')
+                        } else {
+                          codeText = String(codeProps.children || '')
+                        }
+                        codeText = codeText.replace(/\n$/, '')
+
+                        if (lang === 'mermaid') {
+                          return <MermaidViewer chart={codeText} />
+                        }
+
                         return (
-                          <code
-                            className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded text-[13px] font-mono border border-slate-200/60 dark:border-slate-700/60"
-                            {...props}
-                          >
-                            {children}
-                          </code>
+                          <pre className="bg-slate-900 dark:bg-slate-950 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-4 border border-slate-800">
+                            <code className={codeProps.className}>
+                              {codeText}
+                            </code>
+                          </pre>
                         )
                       }
                       return (
                         <pre className="bg-slate-900 dark:bg-slate-950 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-4 border border-slate-800">
-                          <code className={className} {...props}>
-                            {children}
-                          </code>
+                          {children}
                         </pre>
+                      )
+                    },
+                    code: ({ node: _node, className: _className, children, ...props }: any) => {
+                      return (
+                        <code
+                          className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded text-[13px] font-mono border border-slate-200/60 dark:border-slate-700/60"
+                          {...props}
+                        >
+                          {children}
+                        </code>
                       )
                     },
                   }}
@@ -661,6 +681,27 @@ Módulo auxiliar dentro de la arquitectura de la aplicación. Proporciona utilid
           </div>
         </div>
       </main>
+
+      {/* Footer con acceso visible a Política de Privacidad */}
+      <footer className="border-t border-slate-200/70 dark:border-slate-800/80 py-4 px-4 text-xs text-slate-500 dark:text-slate-400">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>CodeScribe AI · Demostración interactiva estática</span>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/privacidad"
+              className="underline underline-offset-2 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+            >
+              Política de Privacidad y Seguridad
+            </Link>
+            <Link
+              to="/"
+              className="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+            >
+              Volver al inicio
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

@@ -173,11 +173,7 @@ export function AppLayout() {
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60 uppercase">
                         Plan {user?.plan || 'Free'}
                       </span>
-                      {typeof user?.analysisCount === 'number' && (
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                          {user.analysisCount} análisis
-                        </span>
-                      )}
+
                     </div>
                   </div>
 

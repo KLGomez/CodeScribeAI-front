@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
             <h1 className="text-xl font-bold tracking-tight mb-2">Algo salió mal</h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-              Ocurrió un error inesperado al renderizar la aplicación. Hemos registrado el incidente para solucionarlo.
+              Ocurrió un error inesperado al renderizar la aplicación. Puedes intentar recargar la página o volver al inicio.
             </p>
             {this.state.error && (
               <pre className="text-left bg-slate-100 dark:bg-slate-950 p-3 rounded-xl text-[11px] font-mono text-slate-700 dark:text-slate-300 overflow-x-auto mb-6 max-h-32 border border-slate-200 dark:border-slate-800">

@@ -40,6 +40,7 @@ export function NotionSettingsCard({ className = '', authUrl }: NotionSettingsCa
   } = useNotionStore()
 
   const [connecting, setConnecting] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
   const isDemo = Boolean(user?.isDemo)
 
   useEffect(() => {
@@ -51,22 +52,35 @@ export function NotionSettingsCard({ className = '', authUrl }: NotionSettingsCa
   const handleConnect = async () => {
     if (isDemo || connecting) return
     try {
+      setActionError(null)
       setConnecting(true)
       const url = authUrl || (await notionApi.getAuthUrl())
       if (url) {
         window.location.href = url
+      } else {
+        setActionError('No se recibió una URL de autorización válida de Notion.')
+        setConnecting(false)
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('[Notion] Error al obtener URL de autenticación:', err)
+      setActionError(
+        err?.response?.data?.message ||
+          'No se pudo iniciar la conexión con Notion. Intenta nuevamente.',
+      )
       setConnecting(false)
     }
   }
 
   const handleDisconnect = async () => {
     try {
+      setActionError(null)
       await disconnectNotion()
-    } catch (err) {
+    } catch (err: any) {
       console.error('[Notion] Error al desconectar espacio:', err)
+      setActionError(
+        err?.response?.data?.message ||
+          'No se pudo desconectar tu espacio de trabajo de Notion. Intenta nuevamente.',
+      )
     }
   }
 
@@ -170,6 +184,23 @@ export function NotionSettingsCard({ className = '', authUrl }: NotionSettingsCa
           )}
         </div>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 text-xs flex items-center justify-between gap-2"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Cerrar error de Notion"
+            className="font-bold text-rose-500 hover:text-rose-700 dark:hover:text-rose-100 cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   )
 }
